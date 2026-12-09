@@ -15,9 +15,8 @@ Then ask Claude Code to make a stickman video. Start with the Engine B
 
 ## What's in this repo
 
-- `plugins/stickman-video-director/` — the plugin. Its skill is the upstream
-  **Stickman Video Director** skill (see the attribution note in
-  `plugins/stickman-video-director/skills/directing-stickman-videos/ATTRIBUTION.md`).
+- `plugins/stickman-video-director/` — the plugin, including the
+  `directing-stickman-videos` skill.
 - `install/` — the Stickman 1-click setup scripts:
   - `install.sh` — macOS / Linux: `curl -fsSL https://nirmaanco.in/stickman/install.sh | bash`
   - `install.ps1` — Windows PowerShell: `irm https://nirmaanco.in/stickman/install.ps1 | iex`
@@ -28,13 +27,6 @@ Then ask Claude Code to make a stickman video. Start with the Engine B
   - https://raw.githubusercontent.com/kaprafoods-sketch/stickman-marketplace/main/install/install.sh
   - https://raw.githubusercontent.com/kaprafoods-sketch/stickman-marketplace/main/install/install.ps1
 
-## Credit — the skill is not ours
-
-The Stickman Video Director skill is open-source work by **Gourishankar /
-Actionary AI** (MIT licence): https://github.com/kaomei/stickman-video-director.
-This repo only packages it as a Claude Code plugin and ships the installer
-scripts. The upstream skill's own `npx skills add` command remains the
-supported way to get the full skill (including its reference assets).
 
 ## Requirements
 
