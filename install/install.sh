@@ -7,7 +7,7 @@
 #   3. The skill: directing-stickman-videos (kaomei/stickman-video-director, MIT)
 #
 # Usage:
-#   curl -fsSL https://nirmaanco.in/stickman/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/kaprafoods-sketch/stickman-marketplace/main/install/install.sh | bash
 #
 # Safe by design: fails fast, echoes every major step, never deletes anything,
 # and only uses sudo after asking you first. You need a laptop and a Claude
@@ -101,18 +101,45 @@ else
 fi
 
 # --- 4. The Stickman Video Director skill ------------------------------------
+# First try the upstream install. The upstream repo is ~590 MB and its clone
+# is slow or can stall entirely on a slow connection — if it fails, fall back
+# to the Stickman marketplace plugin, which ships the same skill as a small
+# download instead of a full repo clone.
 say "Installing the Stickman Video Director skill ($SKILL_NAME)."
-npx skills add "$SKILL_REPO" --skill "$SKILL_NAME"
+if npx skills add "$SKILL_REPO" --skill "$SKILL_NAME"; then
+  say "Skill installed from upstream."
+else
+  say "Direct install failed (the upstream repo is large and slow to clone)."
+  say "Falling back to the Stickman marketplace plugin — same skill, small download."
+  CLAUDE_BIN="$(command -v claude || true)"
+  if [ -z "$CLAUDE_BIN" ] && [ -x "$HOME/.npm-global/bin/claude" ]; then
+    CLAUDE_BIN="$HOME/.npm-global/bin/claude"
+  fi
+  [ -n "$CLAUDE_BIN" ] || die "Claude Code CLI not found on PATH. Reopen your terminal and run this script again — or install the plugin yourself: claude plugin marketplace add kaprafoods-sketch/stickman-marketplace && claude plugin install stickman-video-director@stickman-marketplace"
+  "$CLAUDE_BIN" plugin marketplace add kaprafoods-sketch/stickman-marketplace
+  "$CLAUDE_BIN" plugin install stickman-video-director@stickman-marketplace
+  say "Skill installed via the marketplace plugin."
+fi
 
 # --- 5. Verify ---------------------------------------------------------------
+# The skill lands in one of two places: ~/.claude/skills (direct upstream
+# install) or the plugin cache (marketplace fallback). Accept either.
 SKILL_FILE="$HOME/.claude/skills/$SKILL_NAME/SKILL.md"
+PLUGIN_SKILL=""
+PLUGIN_CACHE="$HOME/.claude/plugins/cache/stickman-marketplace"
+if [ -d "$PLUGIN_CACHE" ]; then
+  PLUGIN_SKILL="$(find "$PLUGIN_CACHE" -name SKILL.md -path "*$SKILL_NAME*" 2>/dev/null | head -n 1)"
+fi
 if [ -f "$SKILL_FILE" ]; then
   say "Verified: skill installed at $SKILL_FILE"
+elif [ -n "$PLUGIN_SKILL" ] && [ -f "$PLUGIN_SKILL" ]; then
+  say "Verified: skill installed via the marketplace plugin at $PLUGIN_SKILL"
 else
-  printf '\nWARNING: could not find %s\n' "$SKILL_FILE"
+  printf '\nWARNING: could not find the installed skill.\n'
   printf 'Check where the skill landed with: ls ~/.claude/skills\n'
-  printf 'If it is missing, run this yourself:\n'
-  printf '  npx skills add %s --skill %s\n' "$SKILL_REPO" "$SKILL_NAME"
+  printf 'If it is missing, try the marketplace route yourself:\n'
+  printf '  claude plugin marketplace add kaprafoods-sketch/stickman-marketplace\n'
+  printf '  claude plugin install stickman-video-director@stickman-marketplace\n'
   exit 1
 fi
 

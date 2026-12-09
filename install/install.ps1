@@ -6,7 +6,7 @@
 #   3. The skill: directing-stickman-videos (kaomei/stickman-video-director, MIT)
 #
 # Usage (PowerShell):
-#   irm https://nirmaanco.in/stickman/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/kaprafoods-sketch/stickman-marketplace/main/install/install.ps1 | iex
 #
 # Safe by design: stops on the first error, echoes every major step, never
 # deletes anything, and never runs anything as admin by itself. You need a
@@ -97,22 +97,51 @@ else {
 }
 
 # --- 4. The Stickman Video Director skill ------------------------------------
+# First try the upstream install. The upstream repo is ~590 MB and its clone
+# is slow or can stall entirely on a slow connection — if it fails, fall back
+# to the Stickman marketplace plugin, which ships the same skill as a small
+# download instead of a full repo clone.
 Say "Installing the Stickman Video Director skill ($SkillName)."
 npx skills add $SkillRepo --skill $SkillName
 if ($LASTEXITCODE -ne 0) {
-    Die "The skill install failed (npx exit code $LASTEXITCODE). Check the error above, then run this yourself: npx skills add $SkillRepo --skill $SkillName"
+    Say 'Direct install failed (the upstream repo is large and slow to clone).'
+    Say 'Falling back to the Stickman marketplace plugin — same skill, small download.'
+    if (-not (Have 'claude')) { Refresh-Path }
+    if (-not (Have 'claude')) {
+        Die 'Claude Code CLI not found. Reopen PowerShell and run this script again — or install the plugin yourself: claude plugin marketplace add kaprafoods-sketch/stickman-marketplace; claude plugin install stickman-video-director@stickman-marketplace'
+    }
+    claude plugin marketplace add kaprafoods-sketch/stickman-marketplace
+    if ($LASTEXITCODE -ne 0) {
+        Die 'Marketplace add failed. Check the error above.'
+    }
+    claude plugin install stickman-video-director@stickman-marketplace
+    if ($LASTEXITCODE -ne 0) {
+        Die 'Plugin install failed. Check the error above.'
+    }
+    Say 'Skill installed via the marketplace plugin.'
+}
+else {
+    Say 'Skill installed from upstream.'
 }
 
 # --- 5. Verify ---------------------------------------------------------------
+# The skill lands in one of two places: ~/.claude/skills (direct upstream
+# install) or the plugin cache (marketplace fallback). Accept either.
 $skillFile = "$env:USERPROFILE\.claude\skills\$SkillName\SKILL.md"
+$pluginSkill = Get-ChildItem "$env:USERPROFILE\.claude\plugins\cache\stickman-marketplace" -Recurse -Filter SKILL.md -ErrorAction SilentlyContinue |
+    Where-Object { $_.FullName -like "*$SkillName*" } | Select-Object -First 1
 if (Test-Path $skillFile) {
     Say "Verified: skill installed at $skillFile"
 }
+elseif ($pluginSkill) {
+    Say "Verified: skill installed via the marketplace plugin at $($pluginSkill.FullName)"
+}
 else {
-    Write-Host "`nWARNING: could not find $skillFile" -ForegroundColor Yellow
+    Write-Host "`nWARNING: could not find the installed skill." -ForegroundColor Yellow
     Write-Host 'Check where the skill landed with: Get-ChildItem ~/.claude/skills'
-    Write-Host 'If it is missing, run this yourself:'
-    Write-Host "  npx skills add $SkillRepo --skill $SkillName"
+    Write-Host 'If it is missing, try the marketplace route yourself:'
+    Write-Host '  claude plugin marketplace add kaprafoods-sketch/stickman-marketplace'
+    Write-Host '  claude plugin install stickman-video-director@stickman-marketplace'
     exit 1
 }
 
